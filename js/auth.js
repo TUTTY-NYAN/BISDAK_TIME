@@ -52,7 +52,7 @@
 
     function logout() {
         sessionStorage.removeItem(SESSION_KEY);
-        window.location.href = "../pages/login.html";
+        window.location.href = "../index.html";
     }
 
     async function addUser({ employeeId, name, role, branchId, password }) {
