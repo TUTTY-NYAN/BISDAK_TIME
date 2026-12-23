@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#24143D">
+    <title>Sign in — BisdakTime</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/login.css">
+</head>
+<body>
+    <main class="login-page phone-screen">
+        <a class="back-link" href="../index.html"><span aria-hidden="true">←</span> Welcome screen</a>
+        <header class="login-brand">
+            <img src="../assets/logo.png" alt="Bisdak VapeShop logo" class="login-logo">
+            <h1>BisdakTime</h1>
+            <p>EMPLOYEE ATTENDANCE SYSTEM</p>
+        </header>
+        <section class="login-card" aria-labelledby="login-title">
+            <p class="login-eyebrow" id="login-eyebrow">EMPLOYEE PORTAL</p>
+            <h2 id="login-title">Welcome back</h2>
+            <p class="login-intro" id="login-intro">Sign in to access your attendance.</p>
+            <div class="portal-switch" id="portal-switch" role="group" aria-label="Choose sign-in portal" hidden>
+                <button class="portal-button" id="employee-portal" type="button" aria-pressed="true">Employee Portal</button>
+                <button class="portal-button" id="admin-portal" type="button" aria-pressed="false">Admin Portal</button>
+            </div>
+            <form id="login-form">
+                <label for="employee-id">Employee ID</label>
+                <input id="employee-id" name="employeeId" type="text" autocomplete="username" placeholder="Enter your employee ID" required>
+                <label for="password">Password</label>
+                <div class="password-field">
+                    <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required>
+                    <button id="toggle-password" type="button" aria-controls="password" aria-pressed="false">Show</button>
+                </div>
+                <div id="first-admin-fields" hidden>
+                    <label for="full-name">Your name</label>
+                    <input id="full-name" name="fullName" type="text" autocomplete="name" placeholder="Enter your name">
+                    <label for="confirm-password">Confirm password</label>
+                    <input id="confirm-password" name="confirmPassword" type="password" autocomplete="new-password" placeholder="Re-enter your password">
+                    <label for="branch-id">Home branch</label>
+                    <select id="branch-id" name="branchId"></select>
+                </div>
+                <button class="sign-in-button" id="submit-login" type="submit">SIGN IN</button>
+            </form>
+            <button class="create-account-link" id="employee-signup-button" type="button" hidden>Create an employee account</button>
+            <button class="create-account-link" id="cancel-signup-button" type="button" hidden>Back to sign in</button>
+            <p class="login-status" id="login-status" role="status" aria-live="polite"></p>
+        </section>
+        <footer class="login-footer"><span>Bisdak VapeShop</span><span>Local attendance app</span></footer>
+    </main>
+    <script src="../js/database.js"></script>
+    <script src="../js/auth.js"></script>
+    <script src="../js/login.js"></script>
+</body>
+</html>

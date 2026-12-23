@@ -1,0 +1,23 @@
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+html {
+    scrollbar-gutter: stable;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: #24143D;
+}
+
+.phone-screen {
+    width: 100%;
+    max-width: 377px;
+    min-height: 100vh;
+    min-height: 100dvh;
+    margin: 0 auto;
+}

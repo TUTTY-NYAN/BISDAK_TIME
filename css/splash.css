@@ -1,0 +1,51 @@
+.splash-screen {
+    background:
+        linear-gradient(rgba(0, 0, 0, 0.65), rgba(0, 0, 0, 0.65)),
+        url("../assets/bg.jpg");
+    background-size: cover;
+    background-position: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 100px 20px 80px;
+}
+
+.logo {
+    width: 100%;
+    max-width: 275px;
+    height: auto;
+    object-fit: contain;
+}
+
+h1 {
+    color: #39D000;
+    font-family: Georgia, serif;
+    font-size: 46px;
+    margin-top: 10px;
+}
+
+.subtitle {
+    color: #fff;
+    font-size: 10px;
+    letter-spacing: 1px;
+    margin-top: 5px;
+    text-align: center;
+}
+
+.login-button {
+    width: 80%;
+    height: 48px;
+    background: #72D58C;
+    color: #17251A;
+    border: none;
+    border-radius: 30px;
+    font-size: 16px;
+    font-family: Georgia, serif;
+    margin-top: auto;
+    cursor: pointer;
+}
+
+.login-button:focus-visible {
+    outline: 3px solid #fff;
+    outline-offset: 4px;
+}
