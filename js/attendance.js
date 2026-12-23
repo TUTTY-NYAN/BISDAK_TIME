@@ -7,7 +7,7 @@ document.addEventListener("DOMContentLoaded", async () => {
        <div class="field"><label for="correction-out">Time out</label><input id="correction-out" type="time"></div>
        <div class="action-row"><button class="button" type="submit">SAVE CORRECTION</button></div>
       </form><p class="muted" id="correction-message" role="status"></p></section>
-       <section class="panel"><h2 id="attendance-list-title">Attendance records</h2><div class="table-wrap"><table><thead><tr id="attendance-list-header"><th>Date</th><th>Employee</th><th>Branch</th><th>In</th><th>Out</th><th>Status</th><th id="payment-header">Paid</th></tr></thead><tbody id="attendance-list"></tbody></table></div></section>
+       <section class="panel"><h2 id="attendance-list-title">Attendance records</h2><div class="table-wrap"><table><thead><tr id="attendance-list-header"><th>Date</th><th>Employee</th><th>Branch</th><th>In</th><th>Out</th><th>Status</th><th id="payment-header">Paid</th><th id="attendance-action-header" hidden>Action</th></tr></thead><tbody id="attendance-list"></tbody></table></div></section>
       <section class="panel" id="audit-panel" hidden><h2>Recent attendance changes</h2><div class="table-wrap"><table><thead><tr><th>Changed</th><th>Employee</th><th>By</th><th>Recorded at</th></tr></thead><tbody id="audit-list"></tbody></table></div></section>`;
     const user = await App.start("attendance", "Attendance", body);
     if (!user) return;
@@ -21,6 +21,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     const scopedBranches = branches.filter((branch) => branch.active && (user.role !== "Manager" || branch.id === user.branchId));
     branchSelect.innerHTML = `<option value="all">All branches</option>${scopedBranches.map((branch) => `<option value="${App.escapeHtml(branch.id)}">${App.escapeHtml(branch.name)}</option>`).join("")}`;
     if (user.role === "Employee") document.getElementById("filter-branch-wrap").hidden = true;
+    if (user.role === "Employee") document.getElementById("attendance-action-header").hidden = false;
     if (user.role === "Manager") branchSelect.value = user.branchId;
     if (user.role === "Manager") paymentHeader.hidden = true;
 
@@ -56,6 +57,36 @@ document.addEventListener("DOMContentLoaded", async () => {
                 App.toast(error.message || "Could not save your payment confirmation.");
             } finally {
                 checkbox.disabled = false;
+            }
+        }));
+    }
+
+    function attendanceActionCell(record) {
+        if (user.role !== "Employee") return "";
+        return `<td>${record.id ? `<button class="button secondary small" type="button" data-delete-attendance="${App.escapeHtml(record.id)}">Delete</button>` : "—"}</td>`;
+    }
+
+    function attachDeleteHandlers() {
+        if (user.role !== "Employee") return;
+        document.querySelectorAll("[data-delete-attendance]").forEach((button) => button.addEventListener("click", async () => {
+            button.disabled = true;
+            try {
+                const record = await BTDB.get("attendance", button.dataset.deleteAttendance);
+                if (!record || record.employeeId !== user.employeeId) throw new Error("This attendance record could not be verified.");
+                const confirmed = window.confirm(`Delete your attendance for ${App.formatDate(record.date)}? This cannot be undone.`);
+                if (!confirmed) return;
+                const createdAt = new Date().toISOString();
+                await BTDB.deleteAttendanceRecord(record.id, {
+                    id: crypto.randomUUID(), type: "employee-attendance-deletion", date: record.date,
+                    recordId: record.id, actorId: user.id, actorName: user.name, createdAt,
+                    before: { ...record }, after: null
+                });
+                await refresh();
+                App.toast("Attendance deleted.");
+            } catch (error) {
+                App.toast(error.message || "Could not delete attendance.");
+            } finally {
+                button.disabled = false;
             }
         }));
     }
@@ -139,22 +170,21 @@ document.addEventListener("DOMContentLoaded", async () => {
                 return `<tr><td>${App.escapeHtml(employee.employeeId)}</td><td>${App.escapeHtml(employee.name)}</td><td>${App.escapeHtml(branch)}</td><td>${App.escapeHtml(App.formatTime(record?.timeIn))}</td><td>${App.escapeHtml(App.formatTime(record?.timeOut))}</td><td><span class="badge ${status === "Complete" ? "good" : status === "Absent" ? "warn" : ""}">${status}</span></td>${paymentCell(employee.employeeId, paymentsByEmployee, dateInput.value)}</tr>`;
             }).join("") : '<tr><td colspan="7" class="empty">No active employees match this branch.</td></tr>';
         } else {
-            const visibleRecords = user.role === "Employee" && !records.length
-                ? [{ employeeId: user.employeeId, name: user.name, branchId: user.branchId, date: dateInput.value }]
-                : records;
+            const visibleRecords = records;
             document.getElementById("attendance-list").innerHTML = visibleRecords.length ? visibleRecords.map((record) => {
                 const branch = branches.find((item) => item.id === record.branchId)?.name || "—";
                 const status = record.timeOut ? "Complete" : record.timeIn ? "On duty" : record.id ? "Incomplete" : "Absent";
                 const statusClass = status === "Complete" ? "good" : status === "Absent" ? "warn" : "";
                 const displayDate = record.date ? App.formatDate(record.date) : "—";
                 const paidClass = user.role === "Employee" && paymentsByEmployee.has(record.employeeId) ? ' class="attendance-paid-row"' : "";
-                return `<tr${paidClass}><td>${App.escapeHtml(displayDate)}</td><td>${App.escapeHtml(record.name || record.employeeId)}</td><td>${App.escapeHtml(branch)}</td><td>${App.escapeHtml(App.formatTime(record.timeIn))}</td><td>${App.escapeHtml(App.formatTime(record.timeOut))}</td><td><span class="badge ${statusClass}">${status}</span></td>${paymentCell(record.employeeId, paymentsByEmployee, dateInput.value)}</tr>`;
-            }).join("") : `<tr><td colspan="${user.role === "Manager" ? 6 : 7}" class="empty">No attendance records for this date.</td></tr>`;
+                return `<tr${paidClass}><td>${App.escapeHtml(displayDate)}</td><td>${App.escapeHtml(record.name || record.employeeId)}</td><td>${App.escapeHtml(branch)}</td><td>${App.escapeHtml(App.formatTime(record.timeIn))}</td><td>${App.escapeHtml(App.formatTime(record.timeOut))}</td><td><span class="badge ${statusClass}">${status}</span></td>${paymentCell(record.employeeId, paymentsByEmployee, dateInput.value)}${attendanceActionCell(record)}</tr>`;
+            }).join("") : `<tr><td colspan="${user.role === "Manager" ? 6 : user.role === "Employee" ? 8 : 7}" class="empty">No attendance records for this date.</td></tr>`;
         }
         attachPaymentHandlers(dateInput.value);
+        attachDeleteHandlers();
         if (user.role === "Admin") {
-            const audits = (await BTDB.all("audit")).filter((entry) => ["attendance-correction", "employee-manual-entry"].includes(entry.type)).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 15);
-            document.getElementById("audit-list").innerHTML = audits.length ? audits.map((entry) => `<tr><td>${App.escapeHtml(App.formatDate(entry.date))}</td><td>${App.escapeHtml(entry.after?.name || entry.after?.employeeId || "—")}</td><td>${App.escapeHtml(entry.actorName)}</td><td>${App.escapeHtml(new Date(entry.createdAt).toLocaleString())}</td></tr>`).join("") : '<tr><td colspan="4" class="empty">No attendance changes have been recorded.</td></tr>';
+            const audits = (await BTDB.all("audit")).filter((entry) => ["attendance-correction", "employee-manual-entry", "employee-attendance-deletion"].includes(entry.type)).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 15);
+            document.getElementById("audit-list").innerHTML = audits.length ? audits.map((entry) => `<tr><td>${App.escapeHtml(App.formatDate(entry.date))}</td><td>${App.escapeHtml(entry.after?.name || entry.before?.name || entry.after?.employeeId || entry.before?.employeeId || "—")}</td><td>${App.escapeHtml(entry.actorName)}</td><td>${App.escapeHtml(new Date(entry.createdAt).toLocaleString())}</td></tr>`).join("") : '<tr><td colspan="4" class="empty">No attendance changes have been recorded.</td></tr>';
         }
     }
     dateInput.addEventListener("change", refresh);

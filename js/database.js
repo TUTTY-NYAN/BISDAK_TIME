@@ -92,6 +92,13 @@
         return requestResult(db.transaction(name, "readwrite").objectStore(name).delete(id));
     }
 
+    async function deleteAttendanceRecord(id, audit) {
+        return transaction(["attendance", "audit"], "readwrite", (tx) => {
+            tx.objectStore("attendance").delete(id);
+            tx.objectStore("audit").put(audit);
+        });
+    }
+
     async function removeEmployeeRecord(id, employeeId, userId) {
         return transaction(["employees", "users", "schedules"], "readwrite", (tx) => {
             tx.objectStore("employees").delete(id);
@@ -136,5 +143,5 @@
         });
     }
 
-    window.BTDB = { init, all, get, byIndex, put, remove, removeEmployeeRecord, exportAll, restore };
+    window.BTDB = { init, all, get, byIndex, put, remove, deleteAttendanceRecord, removeEmployeeRecord, exportAll, restore };
 })();
