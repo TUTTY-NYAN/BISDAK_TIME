@@ -1,5 +1,5 @@
 document.addEventListener("DOMContentLoaded", async () => {
-    const body = `<section class="panel toolbar"><div class="form-grid two"><div class="field"><label for="filter-date">Date</label><input id="filter-date" type="date"></div><div class="field" id="filter-branch-wrap"><label for="filter-branch">Branch</label><select id="filter-branch"></select></div></div></section>
+    const body = `<section class="panel toolbar"><div class="form-grid two"><div class="field"><label for="filter-date">Date</label><input id="filter-date" type="date"></div><div class="field" id="filter-branch-wrap"><label for="filter-branch">Branch</label><select id="filter-branch"></select></div></div><p class="muted" id="selected-branch-label"></p></section>
       <section class="panel" id="correction-panel" hidden><h2>Record attendance correction</h2><form id="correction-form" class="form-grid two">
        <div class="field"><label for="correction-employee">Employee</label><select id="correction-employee" required></select></div>
        <div class="field"><label for="correction-date">Work date</label><input id="correction-date" type="date" required></div>
@@ -8,11 +8,12 @@ document.addEventListener("DOMContentLoaded", async () => {
        <div class="action-row"><button class="button" type="submit">SAVE CORRECTION</button></div>
       </form><p class="muted" id="correction-message" role="status"></p></section>
        <section class="panel"><h2 id="attendance-list-title">Attendance records</h2><div class="table-wrap"><table><thead><tr id="attendance-list-header"><th>Date</th><th>Employee</th><th>Branch</th><th>In</th><th>Out</th><th>Status</th><th id="payment-header">Paid</th><th id="attendance-action-header" hidden>Action</th></tr></thead><tbody id="attendance-list"></tbody></table></div></section>
-      <section class="panel" id="audit-panel" hidden><h2>Recent attendance changes</h2><div class="table-wrap"><table><thead><tr><th>Changed</th><th>Employee</th><th>By</th><th>Recorded at</th></tr></thead><tbody id="audit-list"></tbody></table></div></section>`;
+      <section class="panel" id="audit-panel" hidden><h2>Recent attendance changes</h2><div class="table-wrap"><table><thead><tr><th>Employee ID</th><th>Name</th><th>Branch</th><th>In</th><th>Out</th><th>Status</th><th>Paid</th></tr></thead><tbody id="audit-list"></tbody></table></div></section>`;
     const user = await App.start("attendance", "Attendance", body);
     if (!user) return;
     const dateInput = document.getElementById("filter-date");
     const branchSelect = document.getElementById("filter-branch");
+    const selectedBranchLabel = document.getElementById("selected-branch-label");
     dateInput.value = App.todayKey();
     const [branches, employees] = await Promise.all([BTDB.all("branches"), BTDB.all("employees")]);
     const activeEmployees = employees.filter((employee) => employee.active);
@@ -124,6 +125,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
     async function refresh() {
+        const selectedBranch = branches.find((branch) => branch.id === branchSelect.value);
+        selectedBranchLabel.textContent = `Showing branch: ${branchSelect.value === "all" ? "All branches" : selectedBranch?.name || "Unknown branch"}`;
         const paymentRequest = user.role === "Admin"
             ? BTDB.all("payments")
             : user.role === "Employee"
@@ -163,12 +166,15 @@ document.addEventListener("DOMContentLoaded", async () => {
                 const record = recordsByEmployee.get(employee.employeeId);
                 return branchSelect.value === "all" || (record ? record.branchId : employee.branchId) === branchSelect.value;
             }).sort((a, b) => (a.name || "").localeCompare(b.name || ""));
-            document.getElementById("attendance-list").innerHTML = roster.length ? roster.map((employee) => {
+            const attendanceRows = roster.map((employee) => {
                 const record = recordsByEmployee.get(employee.employeeId);
                 const branch = branches.find((item) => item.id === (record?.branchId || employee.branchId))?.name || "—";
                 const status = !record ? "Absent" : record.timeOut ? "Complete" : record.timeIn ? "On duty" : "Incomplete";
                 return `<tr><td>${App.escapeHtml(employee.employeeId)}</td><td>${App.escapeHtml(employee.name)}</td><td>${App.escapeHtml(branch)}</td><td>${App.escapeHtml(App.formatTime(record?.timeIn))}</td><td>${App.escapeHtml(App.formatTime(record?.timeOut))}</td><td><span class="badge ${status === "Complete" ? "good" : status === "Absent" ? "warn" : ""}">${status}</span></td>${paymentCell(employee.employeeId, paymentsByEmployee, dateInput.value)}</tr>`;
-            }).join("") : '<tr><td colspan="7" class="empty">No active employees match this branch.</td></tr>';
+            }).join("");
+            const emptyRow = '<tr><td colspan="7" class="empty">No active employees match this branch.</td></tr>';
+            document.getElementById("attendance-list").innerHTML = attendanceRows || emptyRow;
+            document.getElementById("audit-list").innerHTML = attendanceRows || emptyRow;
         } else {
             const visibleRecords = records;
             document.getElementById("attendance-list").innerHTML = visibleRecords.length ? visibleRecords.map((record) => {
@@ -182,10 +188,6 @@ document.addEventListener("DOMContentLoaded", async () => {
         }
         attachPaymentHandlers(dateInput.value);
         attachDeleteHandlers();
-        if (user.role === "Admin") {
-            const audits = (await BTDB.all("audit")).filter((entry) => ["attendance-correction", "employee-manual-entry", "employee-attendance-deletion"].includes(entry.type)).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 15);
-            document.getElementById("audit-list").innerHTML = audits.length ? audits.map((entry) => `<tr><td>${App.escapeHtml(App.formatDate(entry.date))}</td><td>${App.escapeHtml(entry.after?.name || entry.before?.name || entry.after?.employeeId || entry.before?.employeeId || "—")}</td><td>${App.escapeHtml(entry.actorName)}</td><td>${App.escapeHtml(new Date(entry.createdAt).toLocaleString())}</td></tr>`).join("") : '<tr><td colspan="4" class="empty">No attendance changes have been recorded.</td></tr>';
-        }
     }
     dateInput.addEventListener("change", refresh);
     branchSelect.addEventListener("change", refresh);

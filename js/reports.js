@@ -1,5 +1,5 @@
 document.addEventListener("DOMContentLoaded", async () => {
-    const body = `<section class="panel"><div class="form-grid two"><div class="field"><label for="from-date">From</label><input id="from-date" type="date"></div><div class="field"><label for="to-date">To</label><input id="to-date" type="date"></div><div class="field" id="report-branch-wrap"><label for="report-branch">Branch</label><select id="report-branch"></select></div></div><div class="action-row"><button class="button" id="run-report" type="button">RUN REPORT</button><button class="button secondary" id="export-csv" type="button">EXPORT CSV</button><button class="button secondary" id="print-report" type="button">PRINT</button></div></section>
+    const body = `<section class="panel"><div class="form-grid two"><div class="field"><label for="from-date">From</label><input id="from-date" type="date"></div><div class="field"><label for="to-date">To</label><input id="to-date" type="date"></div><div class="field" id="report-branch-wrap"><label for="report-branch">Branch</label><select id="report-branch"></select></div></div><p class="muted" id="selected-report-branch"></p><div class="action-row"><button class="button" id="run-report" type="button">RUN REPORT</button><button class="button secondary" id="export-csv" type="button">EXPORT CSV</button><button class="button secondary" id="print-report" type="button">PRINT</button></div></section>
       <section class="summary-grid report-summary"><article class="summary-card"><span class="summary-label">Records</span><strong id="report-record-count" class="summary-value">0</strong></article><article class="summary-card"><span class="summary-label">Completed shifts</span><strong id="report-complete-count" class="summary-value">0</strong></article><article class="summary-card"><span class="summary-label">Hours worked</span><strong id="report-hours" class="summary-value">0.0</strong></article></section>
       <section class="panel" id="report-panel"><h2>DTR summary</h2><div class="table-wrap"><table><thead><tr><th>Date</th><th>Employee</th><th>Branch</th><th>In</th><th>Out</th><th>Hours</th><th>Status</th></tr></thead><tbody id="report-list"></tbody></table></div></section>`;
     const user = await App.start("reports", "DTR Reports", body);
@@ -23,6 +23,9 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
     async function run() {
+        const selectedBranch = branches.find((branch) => branch.id === branchSelect.value);
+        document.getElementById("selected-report-branch").textContent =
+            `Showing branch: ${branchSelect.value === "all" ? "All branches" : selectedBranch?.name || "Unknown branch"}`;
         const from = document.getElementById("from-date").value;
         const to = document.getElementById("to-date").value;
         reportRows = (await BTDB.all("attendance")).filter((record) => record.date >= from && record.date <= to)

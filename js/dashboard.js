@@ -17,7 +17,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         <div class="attendance-actions"><button class="button" id="attendance-action" type="button">TIME IN</button><button class="button secondary" id="undo-action" type="button">UNDO</button></div>
         <p class="attendance-hint" id="attendance-hint">Tap when you arrive at the branch.</p>
       </section>
-      <section class="panel" id="manual-attendance-panel" hidden><h2>Manual attendance entry</h2><p class="muted">Add or correct your own attendance for a selected date. Changes are recorded.</p>
+      <section class="panel" id="manual-attendance-panel" hidden><h2>Manual attendance entry</h2>
         <form id="manual-attendance-form" class="form-grid two">
           <div class="field"><label for="manual-date">Work date</label><input id="manual-date" name="manualDate" type="date" required></div>
           <div class="field"><label for="manual-time-in">Time in</label><input id="manual-time-in" name="manualTimeIn" type="time" required></div>

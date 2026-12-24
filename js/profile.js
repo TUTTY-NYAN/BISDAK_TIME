@@ -1,15 +1,25 @@
 document.addEventListener("DOMContentLoaded", async () => {
-    const body = `<section class="panel"><h2>Account details</h2><div class="profile-details"><div><span class="muted">Name</span><strong id="profile-name"></strong></div><div><span class="muted">Employee ID</span><strong id="profile-id"></strong></div><div><span class="muted">Role</span><strong id="profile-role"></strong></div><div><span class="muted">Branch</span><strong id="profile-branch"></strong></div></div></section>
+    const body = `<section class="panel"><h2>Account details</h2><div class="profile-details"><div><span class="muted">Name</span><strong id="profile-name"></strong></div><div><span class="muted">Employee ID</span><strong id="profile-id"></strong></div><div><span class="muted">Role</span><strong id="profile-role"></strong></div><div><span class="muted">Branch</span><strong id="profile-branch"></strong></div><div id="profile-employment-type-row" hidden><span class="muted">Employment type</span><strong id="profile-employment-type"></strong></div></div></section>
       <section class="panel"><h2>Profile picture</h2><div class="profile-picture-editor"><div class="profile-picture-preview user-avatar" id="profile-picture-preview"></div><form id="profile-picture-form" class="form-grid"><div class="field"><label for="profile-picture-input">Choose picture</label><input id="profile-picture-input" type="file" accept="image/jpeg,image/png,image/webp" required></div><div class="action-row"><button class="button" id="save-profile-picture" type="submit">SAVE PICTURE</button></div></form></div><p class="muted" id="profile-picture-message" role="status"></p></section>
       <section class="panel"><h2>Edit name</h2><form id="name-form" class="form-grid"><div class="field"><label for="profile-name-input">Full name</label><input id="profile-name-input" type="text" maxlength="100" autocomplete="name" required></div><div class="action-row"><button class="button" id="save-profile-name" type="submit">SAVE NAME</button></div></form><p class="muted" id="name-message" role="status"></p></section>
       <section class="panel"><h2>Change password</h2><form id="password-form" class="form-grid"><div class="field"><label for="current-password">Current password</label><input id="current-password" type="password" autocomplete="current-password" required></div><div class="field"><label for="new-password">New password</label><input id="new-password" type="password" minlength="8" autocomplete="new-password" required></div><div class="field"><label for="confirm-password">Confirm new password</label><input id="confirm-password" type="password" minlength="8" autocomplete="new-password" required></div><div class="action-row"><button class="button" type="submit">UPDATE PASSWORD</button></div></form><p class="muted" id="password-message" role="status"></p></section>`;
     const user = await App.start("profile", "Profile", body);
     if (!user) return;
-    const branch = await BTDB.get("branches", user.branchId);
+    const [branch, employeeMatches] = await Promise.all([
+        BTDB.get("branches", user.branchId),
+        user.role === "Employee"
+            ? BTDB.byIndex("employees", "employeeId", user.employeeId)
+            : Promise.resolve([])
+    ]);
     document.getElementById("profile-name").textContent = user.name;
     document.getElementById("profile-id").textContent = user.employeeId;
     document.getElementById("profile-role").textContent = user.role;
     document.getElementById("profile-branch").textContent = branch?.name || "Unassigned";
+    if (user.role === "Employee") {
+        const employee = employeeMatches.find((record) => record.userId === user.id) || employeeMatches[0];
+        document.getElementById("profile-employment-type-row").hidden = false;
+        document.getElementById("profile-employment-type").textContent = employee?.employeeType || "Regular";
+    }
     const picturePreview = document.getElementById("profile-picture-preview");
     const pictureInput = document.getElementById("profile-picture-input");
     const pictureForm = document.getElementById("profile-picture-form");
