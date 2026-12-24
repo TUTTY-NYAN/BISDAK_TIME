@@ -28,7 +28,7 @@
         }
         const branch = (await BTDB.get("branches", user.branchId)) || { name: "Unassigned" };
         document.getElementById("user-name").textContent = user.name;
-        document.querySelector(".user-avatar").textContent = user.name.trim().charAt(0).toUpperCase();
+        setAvatar(document.querySelector(".user-avatar"), user);
         document.getElementById("user-role").textContent = `${user.role} · ${branch.name}`;
         document.querySelectorAll("[data-role-nav]").forEach((link) => {
             if (!link.dataset.roleNav.split(",").includes(user.role)) link.hidden = true;
@@ -60,6 +60,19 @@
         return String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
     }
 
+    function setAvatar(node, user) {
+        if (!node) return;
+        node.replaceChildren();
+        if (user?.profilePicture) {
+            const image = document.createElement("img");
+            image.src = user.profilePicture;
+            image.alt = `${user.name || "User"} profile picture`;
+            node.append(image);
+        } else {
+            node.textContent = (user?.name || "?").trim().charAt(0).toUpperCase();
+        }
+    }
+
     function toast(message) {
         const node = document.getElementById("toast");
         if (!node) return;
@@ -83,5 +96,5 @@
     }
 
     window.openLogin = () => { window.location.href = "pages/login.html"; };
-    window.App = { start, todayKey, formatTime, formatDate, escapeHtml, toast, shell };
+    window.App = { start, todayKey, formatTime, formatDate, escapeHtml, setAvatar, toast, shell };
 })();

@@ -20,6 +20,7 @@ BisdakTime is a browser-based employee attendance app for Bisdak VapeShop. It us
 - Employees and Managers can manually enter their own attendance date and times from the dashboard; entries are audited.
 - Employees can change their assigned location from the dashboard; new attendance uses the new location and existing records stay unchanged.
 - Users can update their display name from Profile; the linked employee record is kept in sync.
+- Users can upload a profile picture from Profile; it replaces the initial avatar throughout the app.
 - Employees can mark pay received for the selected date in Attendance; paid rows are dimmed.
 - Employees can delete their own attendance record for the selected date; deletions are audited.
 - Admin attendance overview with employee names, daily status, and time records across branches.

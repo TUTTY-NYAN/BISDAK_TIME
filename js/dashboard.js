@@ -10,7 +10,6 @@ document.addEventListener("DOMContentLoaded", async () => {
       </section>
       <section class="summary-grid" aria-label="Today's attendance summary">
         <article class="summary-card"><span class="summary-icon" aria-hidden="true">✓</span><strong class="summary-value" id="present-count">0</strong><span class="summary-label">Employees present</span></article>
-        <article class="summary-card"><span class="summary-icon" aria-hidden="true">—</span><strong class="summary-value" id="absent-count">0</strong><span class="summary-label">Absent today</span></article>
         <article class="summary-card"><span class="summary-icon" aria-hidden="true">◷</span><strong class="summary-value" id="duty-count">0</strong><span class="summary-label">On duty</span></article>
       </section>
       <section class="panel attendance-card"><div class="attendance-card-head"><div><p class="app-kicker">YOUR ATTENDANCE</p><h2>Today’s shift</h2></div><span class="attendance-status" id="attendance-status">Not timed in</span></div>
@@ -85,11 +84,9 @@ document.addEventListener("DOMContentLoaded", async () => {
         if (user.role === "Employee") {
             const hasTimedIn = ownRecords.some((record) => record.timeIn);
             document.getElementById("present-count").textContent = hasTimedIn ? "1" : "0";
-            document.getElementById("absent-count").textContent = hasTimedIn ? "0" : "1";
             document.getElementById("duty-count").textContent = String(active ? 1 : 0);
         } else {
             document.getElementById("present-count").textContent = String(presentIds.size);
-            document.getElementById("absent-count").textContent = String(Math.max(0, employees.length - presentIds.size));
             document.getElementById("duty-count").textContent = String(onDutyIds.size);
         }
 
