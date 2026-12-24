@@ -26,10 +26,19 @@
             window.location.href = "dashboard.html";
             return null;
         }
-        const branch = (await BTDB.get("branches", user.branchId)) || { name: "Unassigned" };
+        const [branch, employeeMatches] = await Promise.all([
+            BTDB.get("branches", user.branchId),
+            user.role === "Employee"
+                ? BTDB.byIndex("employees", "employeeId", user.employeeId)
+                : Promise.resolve([])
+        ]);
+        const employee = employeeMatches[0];
+        const branchName = branch?.name || "Unassigned";
         document.getElementById("user-name").textContent = user.name;
         setAvatar(document.querySelector(".user-avatar"), user);
-        document.getElementById("user-role").textContent = `${user.role} · ${branch.name}`;
+        document.getElementById("user-role").textContent = user.role === "Employee"
+            ? `${user.role} · ${branchName} · ${employee?.employeeType || "Regular"}`
+            : `${user.role} · ${branchName}`;
         document.querySelectorAll("[data-role-nav]").forEach((link) => {
             if (!link.dataset.roleNav.split(",").includes(user.role)) link.hidden = true;
         });

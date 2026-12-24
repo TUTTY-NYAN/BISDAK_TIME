@@ -13,6 +13,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     const fullNameInput = document.getElementById("full-name");
     const confirmPasswordInput = document.getElementById("confirm-password");
     const branchInput = document.getElementById("branch-id");
+    const employeeTypeField = document.getElementById("employee-type-field");
+    const employeeTypeInput = document.getElementById("employee-type");
     let adminSetup = false;
     let employeeSignup = false;
     let selectedPortal = "employee";
@@ -65,6 +67,8 @@ document.addEventListener("DOMContentLoaded", async () => {
         fullNameInput.required = false;
         confirmPasswordInput.required = false;
         branchInput.required = false;
+        employeeTypeField.hidden = true;
+        employeeTypeInput.required = false;
         password.autocomplete = "current-password";
         cancelSignupButton.hidden = true;
         portalSwitch.hidden = adminSetup;
@@ -91,6 +95,8 @@ document.addEventListener("DOMContentLoaded", async () => {
         fullNameInput.required = true;
         confirmPasswordInput.required = true;
         branchInput.required = true;
+        employeeTypeField.hidden = false;
+        employeeTypeInput.required = true;
         password.autocomplete = "new-password";
         portalSwitch.hidden = true;
         employeeSignupButton.hidden = true;
@@ -131,13 +137,15 @@ document.addEventListener("DOMContentLoaded", async () => {
                 const name = String(data.get("fullName") || "").trim();
                 const confirm = String(data.get("confirmPassword") || "");
                 const branchId = String(data.get("branchId") || "");
+                const employeeType = String(data.get("employeeType") || "");
                 if (!employeeId || !name) throw new Error("Enter your name and Employee ID.");
                 if (passwordValue.length < 8) throw new Error("Use a password with at least 8 characters.");
                 if (passwordValue !== confirm) throw new Error("The passwords do not match.");
                 if (!activeBranches.some((branch) => branch.id === branchId)) throw new Error("Choose an active branch.");
+                if (!["Regular", "Part-time"].includes(employeeType)) throw new Error("Choose your employment type.");
                 const userId = await Auth.addUser({ employeeId, name, role: "Employee", branchId, password: passwordValue });
                 try {
-                    await BTDB.put("employees", { id: `emp-${userId}`, employeeId, name, role: "Employee", branchId, active: true, userId, createdAt: new Date().toISOString() });
+                    await BTDB.put("employees", { id: `emp-${userId}`, employeeId, name, role: "Employee", branchId, employeeType, active: true, userId, createdAt: new Date().toISOString() });
                 } catch (error) {
                     await BTDB.remove("users", userId);
                     throw error;

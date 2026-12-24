@@ -4,11 +4,12 @@ document.addEventListener("DOMContentLoaded", async () => {
       <div class="field"><label for="employee-name">Full name</label><input id="employee-name" required></div>
       <div class="field"><label for="employee-role">Role</label><select id="employee-role"><option>Employee</option><option>Manager</option><option>Admin</option></select></div>
       <div class="field"><label for="employee-branch">Branch</label><select id="employee-branch" required></select></div>
+      <div class="field"><label for="employee-type">Employment type</label><select id="employee-type" required><option value="Regular">Regular</option><option value="Part-time">Part-time</option></select></div>
       <div class="field" id="password-field"><label for="employee-password">Initial password</label><input id="employee-password" type="password" minlength="8" required autocomplete="new-password"></div>
       <div class="field"><label for="employee-active">Status</label><select id="employee-active"><option value="true">Active</option><option value="false">Inactive</option></select></div>
       <div class="action-row"><button class="button" id="save-employee" type="submit">ADD EMPLOYEE</button><button class="button secondary" id="cancel-edit" type="button" hidden>Cancel</button></div>
     </form><p class="muted" id="employee-message" role="status"></p></section>
-    <section class="panel"><h2>Employee records</h2><div class="table-wrap"><table><thead><tr><th>ID</th><th>Name / Role</th><th>Branch</th><th>Status</th><th>Action</th></tr></thead><tbody id="employee-list"></tbody></table></div></section>`;
+    <section class="panel"><h2>Employee records</h2><div class="table-wrap"><table><thead><tr><th>ID</th><th>Name / Role</th><th>Branch</th><th>Employment type</th><th>Status</th><th>Action</th></tr></thead><tbody id="employee-list"></tbody></table></div></section>`;
     const user = await App.start("employees", "Employees", body);
     if (!user) return;
     const form = document.getElementById("employee-form");
@@ -24,8 +25,8 @@ document.addEventListener("DOMContentLoaded", async () => {
             const deleteButton = user.role === "Admin" && employee.role !== "Admin"
                 ? `<button class="button secondary small" data-delete="${App.escapeHtml(employee.id)}">Delete</button>`
                 : "";
-            return `<tr><td>${App.escapeHtml(employee.employeeId)}</td><td><strong>${App.escapeHtml(employee.name)}</strong><br><span class="muted">${App.escapeHtml(employee.role)}</span></td><td>${App.escapeHtml(branch)}</td><td><span class="badge ${employee.active ? "good" : "warn"}">${employee.active ? "Active" : "Inactive"}</span></td><td><button class="button secondary small" data-edit="${App.escapeHtml(employee.id)}">Edit</button> ${deleteButton}</td></tr>`;
-        }).join("") : '<tr><td colspan="5" class="empty">No employee records yet.</td></tr>';
+            return `<tr><td>${App.escapeHtml(employee.employeeId)}</td><td><strong>${App.escapeHtml(employee.name)}</strong><br><span class="muted">${App.escapeHtml(employee.role)}</span></td><td>${App.escapeHtml(branch)}</td><td>${App.escapeHtml(employee.employeeType || "Regular")}</td><td><span class="badge ${employee.active ? "good" : "warn"}">${employee.active ? "Active" : "Inactive"}</span></td><td><button class="button secondary small" data-edit="${App.escapeHtml(employee.id)}">Edit</button> ${deleteButton}</td></tr>`;
+        }).join("") : '<tr><td colspan="6" class="empty">No employee records yet.</td></tr>';
         document.querySelectorAll("[data-edit]").forEach((button) => button.addEventListener("click", () => edit(button.dataset.edit)));
         document.querySelectorAll("[data-delete]").forEach((button) => button.addEventListener("click", async () => {
             button.disabled = true;
@@ -66,6 +67,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         form.elements.namedItem("employee-name").value = employee.name;
         form.elements.namedItem("employee-role").value = employee.role;
         form.elements.namedItem("employee-branch").value = employee.branchId;
+        form.elements.namedItem("employee-type").value = employee.employeeType || "Regular";
         form.elements.namedItem("employee-active").value = String(employee.active);
         document.getElementById("employee-password").required = false;
         document.getElementById("password-field").hidden = true;
@@ -92,6 +94,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         const name = form.elements.namedItem("employee-name").value.trim();
         const role = form.elements.namedItem("employee-role").value;
         const branchId = form.elements.namedItem("employee-branch").value;
+        const employeeType = form.elements.namedItem("employee-type").value;
         const active = form.elements.namedItem("employee-active").value === "true";
         const message = document.getElementById("employee-message");
         try {
@@ -99,14 +102,14 @@ document.addEventListener("DOMContentLoaded", async () => {
             if (user.role === "Manager" && branchId !== user.branchId) throw new Error("Managers can only manage their assigned branch.");
             if (editingId) {
                 const employee = await BTDB.get("employees", editingId);
-                Object.assign(employee, { name, role, branchId, active, updatedAt: new Date().toISOString() });
+                Object.assign(employee, { name, role, branchId, employeeType, active, updatedAt: new Date().toISOString() });
                 await BTDB.put("employees", employee);
                 const linked = employee.userId ? await BTDB.get("users", employee.userId) : null;
                 if (linked) await BTDB.put("users", { ...linked, name, role, branchId, active });
             } else {
                 if (user.role === "Manager" && role === "Admin") throw new Error("Managers can’t create admin accounts.");
                 const loginId = await Auth.addUser({ employeeId, name, role, branchId, password: form.elements.namedItem("employee-password").value });
-                await BTDB.put("employees", { id: `emp-${crypto.randomUUID()}`, employeeId, name, role, branchId, active, userId: loginId, createdAt: new Date().toISOString() });
+                await BTDB.put("employees", { id: `emp-${crypto.randomUUID()}`, employeeId, name, role, branchId, employeeType, active, userId: loginId, createdAt: new Date().toISOString() });
             }
             message.textContent = "Employee record saved.";
             resetForm();
