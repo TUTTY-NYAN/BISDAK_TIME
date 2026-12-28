@@ -135,6 +135,8 @@ body {
 #login-form input::placeholder { color: #b9afc3; }
 #login-form input:focus, #login-form select:focus { border-color: #72D58C; box-shadow: 0 0 0 3px rgb(114 213 140 / 16%); }
 #login-form select { margin: 0 0 15px; }
+#login-form select option { color: #000; background: #fff; }
+#login-form select option:hover, #login-form select option:checked { color: #000; background: #d9d9d9; }
 
 .password-field { position: relative; }
 .password-field input { padding-right: 58px; }

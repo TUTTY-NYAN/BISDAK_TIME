@@ -28,6 +28,8 @@ body { background: #f7f5fa; color: #2d2535; }
 .field label { color: #554b60; font-size: 11px; font-weight: 700; }
 .field input, .field select, .field textarea, .toolbar input, .toolbar select { width: 100%; min-height: 39px; padding: 8px 10px; border: 1px solid #d9d1e1; border-radius: 8px; outline: none; color: #332641; background: #fff; font: 12px Arial, sans-serif; }
 .field input:focus, .field select:focus, .field textarea:focus, .toolbar input:focus, .toolbar select:focus { border-color: #755990; box-shadow: 0 0 0 3px rgb(117 89 144 / 13%); }
+.field select option, .toolbar select option { color: #000; background: #fff; }
+.field select option:hover, .field select option:checked, .toolbar select option:hover, .toolbar select option:checked { color: #000; background: #d9d9d9; }
 .button { min-height: 40px; padding: 9px 13px; border: 0; border-radius: 9px; color: #17251A; background: #72D58C; font-size: 11px; font-weight: 800; cursor: pointer; }
 .button:hover { background: #83e39c; }
 .button.secondary { border: 1px solid #d9d1e1; color: #4c4059; background: #fff; }
